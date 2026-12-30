@@ -4,7 +4,8 @@
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   SUPABASE_URL       e.g. https://xxxxxxxx.supabase.co
-#   SUPABASE_ANON_KEY  the project's anon/public key
+#   SUPABASE_ANON_KEY  the project's public key: either the legacy anon key
+#                      (eyJ...) or the newer publishable key (sb_publishable_...)
 name: Supabase keep-alive
 
 on:
@@ -27,10 +28,15 @@ jobs:
             exit 1
           fi
           URL="${SUPABASE_URL%/}/rest/v1/cake_flavor_pricing?select=id&limit=1"
+          HEADERS=(-H "apikey: $SUPABASE_ANON_KEY")
+          # Legacy anon keys are JWTs and also go in the Authorization header.
+          # New publishable keys (sb_publishable_...) are not JWTs: send apikey only.
+          case "$SUPABASE_ANON_KEY" in
+            eyJ*) HEADERS+=(-H "Authorization: Bearer $SUPABASE_ANON_KEY") ;;
+          esac
           STATUS=$(curl -sS -o response.json -w '%{http_code}' \
             --retry 3 --retry-delay 10 \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "${HEADERS[@]}" \
             "$URL")
           echo "HTTP $STATUS"
           cat response.json; echo
