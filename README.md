@@ -89,3 +89,16 @@ npm run ios
 1. Open the app and tap **⚙️ Settings** on the bottom of the home screen.
 2. Under **General**, paste your Google Gemini API Key.
 3. Under **Flavors** and **Elements**, tap **Load Defaults** to instantly seed preset flavor and design element price tiers.
+
+---
+
+## 🗄️ Supabase Keep-Alive
+
+Supabase pauses free-tier projects after about 7 days with no database activity. To prevent that, the GitHub Actions workflow `.github/workflows/supabase-keepalive.yml` runs a small read query (`cake_flavor_pricing`, 1 row) every 3 days at 06:00 UTC.
+
+- **Secrets** (GitHub → Settings → Secrets and variables → Actions):
+  - `SUPABASE_URL`: e.g. `https://xxxx.supabase.co`
+  - `SUPABASE_ANON_KEY`: the anon key (`eyJ...`) or the publishable key (`sb_publishable_...`). Never use the `service_role` / `sb_secret_...` key.
+- **Manual run:** Actions → *Supabase keep-alive* → **Run workflow**. A healthy run logs `HTTP 200`.
+- **If a run fails:** GitHub emails you. If the project is already paused, restore it from the Supabase dashboard. Free projects paused for more than 90 days can't be restored.
+- **Caveats:** in a public repo, GitHub turns off scheduled workflows after 60 days with no commits. Turn it back on from the Actions tab. If you rename `cake_flavor_pricing`, update the table name in the workflow.
